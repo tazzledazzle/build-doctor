@@ -1,0 +1,29 @@
+2026-12-29T21:15:00.100Z Run ./gradlew assemble --parallel --build-cache
+2026-12-29T21:15:03.554Z Starting a Gradle Daemon, 1 incompatible Daemon could not be reused, use --status for details
+2026-12-29T21:15:12.201Z Configuration on demand is an incubating feature.
+2026-12-29T21:15:12.202Z Picked up JAVA_TOOL_OPTIONS: -Xmx512m -XX:MaxMetaspaceSize=256m
+2026-12-29T21:15:20.014Z > Task :feature-search:kaptGenerateStubsKotlin
+2026-12-29T21:15:20.015Z > Task :feature-checkout:kaptGenerateStubsKotlin
+2026-12-29T21:15:20.016Z > Task :feature-profile:kaptGenerateStubsKotlin
+2026-12-29T21:15:20.017Z > Task :feature-feed:kaptGenerateStubsKotlin
+2026-12-29T21:16:48.330Z > Task :feature-search:compileKotlin
+2026-12-29T21:17:30.771Z w: Kotlin daemon is running low on memory (used 485 MB of 512 MB heap)
+2026-12-29T21:17:41.002Z e: java.lang.OutOfMemoryError: Java heap space
+2026-12-29T21:17:41.003Z 	at org.jetbrains.kotlin.cli.jvm.compiler.KotlinToJVMBytecodeCompiler.compileModules(KotlinToJVMBytecodeCompiler.kt:112)
+2026-12-29T21:17:41.004Z Kotlin compile daemon is ready
+2026-12-29T21:17:55.610Z > Task :feature-checkout:compileKotlin
+2026-12-29T21:18:20.900Z Gradle build daemon disappeared unexpectedly (it may have been killed or may have crashed)
+2026-12-29T21:18:20.901Z
+2026-12-29T21:18:20.902Z FAILURE: Build failed with an exception.
+2026-12-29T21:18:20.902Z
+2026-12-29T21:18:20.903Z * What went wrong:
+2026-12-29T21:18:20.903Z Gradle build daemon disappeared unexpectedly (it may have been killed or may have crashed)
+2026-12-29T21:18:20.904Z
+2026-12-29T21:18:20.904Z * Try:
+2026-12-29T21:18:20.905Z > Run with --stacktrace option to get the stack trace.
+2026-12-29T21:18:20.905Z
+2026-12-29T21:18:20.906Z BUILD FAILED in 3m 20s
+2026-12-29T21:18:21.100Z /home/runner/work/_temp/a1b2c3d4.sh: line 1:  2417 Killed                  ./gradlew assemble --parallel --build-cache
+2026-12-29T21:18:21.101Z dmesg: Out of memory: Killed process 2417 (java) total-vm:9437184kB, anon-rss:7126016kB
+2026-12-29T21:18:21.102Z ##[error]Process completed with exit code 137.
+2026-12-29T21:18:21.103Z Runner: ubuntu-latest (2-core, 7 GB RAM); gradle.properties: org.gradle.jvmargs=-Xmx6g org.gradle.workers.max=8

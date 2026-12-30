@@ -1,0 +1,40 @@
+2026-12-29T18:02:09.114Z Run ./gradlew :app:build --no-daemon --stacktrace
+2026-12-29T18:02:11.482Z Starting a Gradle Daemon (subsequent builds will be faster)
+2026-12-29T18:02:19.907Z > Configure project :
+2026-12-29T18:02:19.911Z Kotlin Gradle plugin version: 2.0.21
+2026-12-29T18:02:24.330Z > Task :core:compileKotlin UP-TO-DATE
+2026-12-29T18:02:24.331Z > Task :core:compileJava NO-SOURCE
+2026-12-29T18:02:24.340Z > Task :core:classes UP-TO-DATE
+2026-12-29T18:02:24.351Z > Task :core:jar UP-TO-DATE
+2026-12-29T18:02:25.012Z > Task :app:checkKotlinGradlePluginConfigurationErrors
+2026-12-29T18:02:25.804Z
+2026-12-29T18:02:25.805Z > Task :app:compileKotlin FAILED
+2026-12-29T18:02:25.806Z
+2026-12-29T18:02:25.807Z FAILURE: Build failed with an exception.
+2026-12-29T18:02:25.807Z
+2026-12-29T18:02:25.808Z * What went wrong:
+2026-12-29T18:02:25.808Z Execution failed for task ':app:compileKotlin'.
+2026-12-29T18:02:25.809Z > Could not resolve all files for configuration ':app:compileClasspath'.
+2026-12-29T18:02:25.809Z    > Could not resolve com.fasterxml.jackson.core:jackson-databind:2.18.0.
+2026-12-29T18:02:25.810Z      Required by:
+2026-12-29T18:02:25.810Z          project :app > com.acme:ingest-client:3.4.1
+2026-12-29T18:02:25.811Z       > Cannot find a version of 'com.fasterxml.jackson.core:jackson-databind' that satisfies the version constraints:
+2026-12-29T18:02:25.811Z            Dependency path ':app:unspecified' --> 'com.acme:ingest-client:3.4.1' --> 'com.fasterxml.jackson.core:jackson-databind:2.18.0'
+2026-12-29T18:02:25.812Z            Constraint path ':app:unspecified' --> 'com.fasterxml.jackson:jackson-bom:2.15.2' --> 'com.fasterxml.jackson.core:jackson-databind:{strictly 2.15.2}'
+2026-12-29T18:02:25.812Z            Dependency path ':app:unspecified' --> 'com.acme:ingest-client:3.4.1' --> 'com.fasterxml.jackson.core:jackson-databind:2.18.0'
+2026-12-29T18:02:25.813Z
+2026-12-29T18:02:25.813Z * Try:
+2026-12-29T18:02:25.814Z > Run with --info or --debug option to get more log output.
+2026-12-29T18:02:25.814Z > Run with --scan to get full insights.
+2026-12-29T18:02:25.815Z > Run gradle :app:dependencyInsight --dependency jackson-databind --configuration compileClasspath to see why this version was selected.
+2026-12-29T18:02:25.815Z
+2026-12-29T18:02:25.816Z * Exception is:
+2026-12-29T18:02:25.816Z org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileKotlin'.
+2026-12-29T18:02:25.817Z 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeActions(ExecuteActionsTaskExecuter.java:130)
+2026-12-29T18:02:25.817Z 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:293)
+2026-12-29T18:02:25.818Z Caused by: org.gradle.internal.resolve.ModuleVersionResolveException: Cannot find a version of 'com.fasterxml.jackson.core:jackson-databind' that satisfies the version constraints
+2026-12-29T18:02:25.818Z 	at org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.ConflictHandler.failOnConflict(ConflictHandler.java:77)
+2026-12-29T18:02:25.819Z
+2026-12-29T18:02:25.819Z BUILD FAILED in 16s
+2026-12-29T18:02:25.820Z 4 actionable tasks: 1 executed, 3 up-to-date
+2026-12-29T18:02:25.901Z ##[error]Process completed with exit code 1.

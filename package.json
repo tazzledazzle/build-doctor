@@ -1,0 +1,22 @@
+{
+  "name": "builddoctor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI-powered CI failure triage agent on Cloudflare (Workers AI + Workflows + Durable Objects + D1)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 migrations apply builddoctor --remote",
+    "db:init:local": "wrangler d1 migrations apply builddoctor --local",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "demo:gif": "python3 scripts/make_demo_gif.py"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250910.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0",
+    "wrangler": "^4.0.0"
+  }
+}

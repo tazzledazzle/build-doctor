@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BuildDoctor · CI failure triage agent</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <h1>🩺 BuildDoctor</h1>
+    <p>Paste a failing CI log (Gradle, Bazel, GitHub Actions) or try a sample. Llama 3.3 on Workers AI, orchestrated by a Cloudflare Workflow.</p>
+  </header>
+
+  <main>
+    <section id="chat">
+      <div id="samples"></div>
+      <div id="messages" aria-live="polite"></div>
+      <form id="form">
+        <textarea id="input" rows="3" placeholder="Paste a build log, or ask a follow-up question…"></textarea>
+        <div class="row">
+          <button type="button" id="mic" title="Dictate (browser speech recognition)">🎙️</button>
+          <button type="button" id="reset" class="ghost">New session</button>
+          <button type="submit" id="send">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <aside id="trace">
+      <h2>Workflow timeline</h2>
+      <ol id="steps"><li class="empty">Run a triage to see durable steps, timings and token counts.</li></ol>
+      <h2>Agent memory <small>(D1)</small></h2>
+      <ul id="memory"><li class="empty">No failures learned yet.</li></ul>
+    </aside>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

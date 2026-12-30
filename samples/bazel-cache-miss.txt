@@ -1,0 +1,27 @@
+2026-12-29T19:10:02.003Z Run bazel build //app:server_deploy.jar --config=ci --remote_cache=grpcs://cache.ci.acme.dev
+2026-12-29T19:10:04.771Z INFO: Invocation ID: 6e1f0a3c-9d2b-4a77-8c1e-2f6d5b7a9c10
+2026-12-29T19:10:05.120Z INFO: Options provided by the client:
+2026-12-29T19:10:05.121Z   Inherited 'common' options: --isatty=0 --terminal_columns=200
+2026-12-29T19:10:05.122Z INFO: Reading rc options for 'build' from /home/runner/work/acme/acme/.bazelrc:
+2026-12-29T19:10:05.123Z   'build' options: --workspace_status_command=tools/status.sh --stamp
+2026-12-29T19:10:09.880Z INFO: Analyzed target //app:server_deploy.jar (412 packages loaded, 9841 targets configured).
+2026-12-29T19:10:09.881Z INFO: Found 1 target...
+2026-12-29T19:10:10.402Z WARNING: Remote Cache: Failed to fetch action result from cache.ci.acme.dev: DEADLINE_EXCEEDED (retrying 1/3)
+2026-12-29T19:10:41.730Z INFO: Elapsed time: 32.1s, Critical Path: 1.2s
+2026-12-29T19:10:41.731Z INFO: 2814 processes: 112 remote cache hit, 2690 internal, 12 linux-sandbox.
+2026-12-29T19:11:05.004Z [0 / 2,814] 0% cache hit rate for //app/...
+2026-12-29T19:11:05.005Z INFO: Build option --workspace_status_command has changed, discarding analysis cache.
+2026-12-29T19:11:05.640Z INFO: From Executing genrule //tools:build_info:
+2026-12-29T19:11:05.641Z   BUILD_TIMESTAMP 1798571465
+2026-12-29T19:11:05.642Z   BUILD_HOST runner-7f3a9c
+2026-12-29T19:11:06.100Z INFO: Executing action 'Building app/server_deploy.jar': One of the files has changed.
+2026-12-29T19:11:06.101Z   //tools:build_info outputs differ from cached action: build_info.properties (digest changed: 3fa9c1e -> 81b24d7)
+2026-12-29T19:11:06.102Z   Cache miss for 2,640 downstream actions: input digest mismatch
+2026-12-29T19:11:30.211Z WARNING: Remote Cache: Failed to upload action result to cache.ci.acme.dev: UNAVAILABLE (io exception)
+2026-12-29T19:18:44.919Z [1,204 / 2,814] 1,204 of 2,814 actions executed locally, 0 remote cache hits in last 5m
+2026-12-29T19:26:12.337Z [2,011 / 2,814] Compiling Java 74 sources for //app/payments:payments; 311s local
+2026-12-29T19:39:58.002Z [2,730 / 2,814] Linking //app:server_deploy.jar
+2026-12-29T19:40:03.500Z Error: The operation was canceled.
+2026-12-29T19:40:03.501Z ##[error]The job running on runner GitHub Actions 41 has exceeded the maximum execution time of 30 minutes.
+2026-12-29T19:40:03.502Z ##[error]The operation was canceled.
+2026-12-29T19:40:03.610Z Build did NOT complete successfully (killed by CI timeout)

@@ -1,0 +1,36 @@
+2026-12-29T20:44:31.002Z Run ./gradlew :orders:test --continue
+2026-12-29T20:44:38.115Z > Task :orders:compileKotlin UP-TO-DATE
+2026-12-29T20:44:38.201Z > Task :orders:compileTestKotlin UP-TO-DATE
+2026-12-29T20:44:39.004Z > Task :orders:test
+2026-12-29T20:44:41.870Z
+2026-12-29T20:44:41.871Z OrderServiceTest > concurrent checkout reserves stock exactly once() FAILED
+2026-12-29T20:44:41.872Z     java.lang.AssertionError: expected:<1> but was:<2>
+2026-12-29T20:44:41.872Z         at org.junit.Assert.fail(Assert.java:89)
+2026-12-29T20:44:41.873Z         at org.junit.Assert.failNotEquals(Assert.java:835)
+2026-12-29T20:44:41.873Z         at org.junit.Assert.assertEquals(Assert.java:647)
+2026-12-29T20:44:41.874Z         at com.acme.orders.OrderServiceTest.concurrent checkout reserves stock exactly once(OrderServiceTest.kt:88)
+2026-12-29T20:44:41.875Z
+2026-12-29T20:44:41.876Z OrderServiceTest > concurrent checkout reserves stock exactly once() - Retrying 1 of 2
+2026-12-29T20:44:42.990Z OrderServiceTest > concurrent checkout reserves stock exactly once() PASSED
+2026-12-29T20:44:43.002Z
+2026-12-29T20:44:43.003Z OrderServiceTest > payment webhook is idempotent() PASSED
+2026-12-29T20:44:43.410Z InventoryRepositoryTest > decrement is atomic() PASSED
+2026-12-29T20:44:43.911Z 48 tests completed, 0 failed, 1 flaky (passed on retry)
+2026-12-29T20:44:43.912Z
+2026-12-29T20:44:43.913Z > Task :orders:test FAILED
+2026-12-29T20:44:43.914Z
+2026-12-29T20:44:43.915Z FAILURE: Build failed with an exception.
+2026-12-29T20:44:43.916Z
+2026-12-29T20:44:43.916Z * What went wrong:
+2026-12-29T20:44:43.917Z Execution failed for task ':orders:test'.
+2026-12-29T20:44:43.917Z > There were failing tests. 1 test(s) passed only after retry: OrderServiceTest.concurrent checkout reserves stock exactly once
+2026-12-29T20:44:43.918Z   (retry { failOnPassedAfterRetry = true } is enabled in orders/build.gradle.kts)
+2026-12-29T20:44:43.918Z
+2026-12-29T20:44:43.919Z Test source excerpt (OrderServiceTest.kt:72-88):
+2026-12-29T20:44:43.919Z     val pool = Executors.newFixedThreadPool(4)
+2026-12-29T20:44:43.920Z     repeat(2) { pool.submit { service.checkout(cart) } }
+2026-12-29T20:44:43.920Z     Thread.sleep(50)  // wait for workers
+2026-12-29T20:44:43.921Z     assertEquals(1, inventory.reservedCount(sku))
+2026-12-29T20:44:43.921Z
+2026-12-29T20:44:43.922Z BUILD FAILED in 12s
+2026-12-29T20:44:44.001Z ##[error]Process completed with exit code 1.
