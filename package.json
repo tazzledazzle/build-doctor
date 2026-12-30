@@ -2,6 +2,7 @@
   "name": "builddoctor",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "AI-powered CI failure triage agent on Cloudflare (Workers AI + Workflows + Durable Objects + D1)",
   "scripts": {

@@ -176,7 +176,7 @@ Please report vulnerabilities privately to the maintainer rather than in a publi
 
 ## License
 
-No license has been chosen yet, so all rights are reserved.
+[MIT](LICENSE) © 2026 Terence Schumacher
 
 ## Acknowledgments
 
