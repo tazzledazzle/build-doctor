@@ -1,0 +1,8 @@
+Run npm ci
+npm error code EBADENGINE
+npm error engine Unsupported engine
+npm error engine Not compatible with your version of node/npm: vite@7.0.0
+npm error notsup Required: {"node":"^20.19.0 || >=22.12.0"}
+npm error notsup Actual:   {"npm":"10.2.4","node":"v18.19.0"}
+npm error A complete log of this run can be found in: /home/runner/.npm/_logs/debug-0.log
+##[error]Process completed with exit code 1.

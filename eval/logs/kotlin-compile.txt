@@ -1,0 +1,13 @@
+> Task :billing:compileKotlin FAILED
+e: file:///home/runner/work/shop/shop/billing/src/main/kotlin/InvoiceService.kt:42:31 Unresolved reference: totalCents
+e: file:///home/runner/work/shop/shop/billing/src/main/kotlin/InvoiceService.kt:57:18 Type mismatch: inferred type is String but Long was expected
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':billing:compileKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers
+   > Compilation error. See log for more details
+
+BUILD FAILED in 48s
+##[error]Process completed with exit code 1.

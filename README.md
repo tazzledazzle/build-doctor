@@ -2,7 +2,7 @@
 
 An AI agent that triages failing CI builds, built on Cloudflare.
 
-Paste a Gradle, Bazel or GitHub Actions log. BuildDoctor classifies the failure, proposes fixes, checks them with a second model pass, and remembers the failure for next time.
+Paste a Gradle, Bazel or GitHub Actions log, or let the GitHub App pick up a failed run. BuildDoctor classifies the failure, proposes fixes, checks them with a second model pass, and remembers the failure for next time.
 
 ![BuildDoctor triaging a Gradle dependency conflict, then recognizing it on the second run](demo.gif)
 
@@ -15,6 +15,8 @@ Paste a Gradle, Bazel or GitHub Actions log. BuildDoctor classifies the failure,
 - [Architecture](#architecture)
 - [Getting started](#getting-started)
 - [Usage](#usage)
+- [GitHub App](#github-app)
+- [Evals](#evals)
 - [API](#api)
 - [Development](#development)
 - [Limitations](#limitations)
@@ -31,7 +33,10 @@ CI logs are huge and noisy, failures repeat, and the right fix often depends on 
 ## Features
 
 - **Durable triage pipeline.** Each step retries on its own, and completed steps never re-run.
-- **Failure memory.** Error lines are normalized and hashed, so the same failure matches across runs and repos.
+- **Failure memory.** Error lines are normalized and hashed, so the same failure matches across runs.
+- **Semantic recall.** Vectorize finds past failures that are similar, not just identical.
+- **GitHub App.** Failed workflow runs are triaged automatically and reported on the PR.
+- **Eval harness.** A labeled corpus scores the pipeline, and CI fails if quality drops.
 - **Structured classification.** Categories come from a closed set, enforced with a JSON schema.
 - **Critic loop.** A second pass rejects generic or unsupported fixes and triggers one revision.
 - **Bounded cost.** At most 6 log chunks are summarized, favoring the error-dense ones plus head and tail.
@@ -48,6 +53,10 @@ flowchart LR
   DO -->|stream follow-ups| AI
   WF -->|env.AI.run| AI[Workers AI<br/>Llama 3.3 70B]
   WF -->|events, memory| D1[(D1)]
+  WF -->|embeddings| V[(Vectorize)]
+  GH[GitHub] -->|workflow_run webhook| W
+  W -->|create| WF
+  WF -->|logs, PR comment| GH
   DO -->|poll run_events| D1
 ```
 
@@ -56,13 +65,16 @@ flowchart LR
 | **Workers AI** (Llama 3.3 70B) | Chunk summaries, classification, fixes, critic review, chat |
 | **Workflows** (`TriageWorkflow`) | Durable, retried steps with parallel fan-out and a revision branch |
 | **Durable Objects** (`ChatSession`) | One per session: conversation memory, starts runs, relays progress |
-| **D1** | Failure fingerprints, run results and step timelines, shared across sessions |
+| **D1** | Failure fingerprints, run results and step timelines |
+| **Vectorize** | Embeddings of failure signatures (`bge-base-en-v1.5`) |
 | **Static Assets** | Chat UI with no build step |
 
 The pipeline:
 
+Webhook runs add `fetch-logs` at the start and `report PR` at the end.
+
 ```
-normalize → summarize chunks (parallel) → classify → recall similar → propose fix → self-check → persist
+normalize → summarize chunks (parallel) → classify → recall similar → propose fix → self-check → persist → index
                                                                                         │
                                                                       rejected: revise once, re-check
 ```
@@ -82,6 +94,7 @@ From the project root:
 npm install
 npx wrangler login
 npx wrangler d1 create builddoctor    # paste the database_id into wrangler.jsonc
+npx wrangler vectorize create builddoctor-failures --dimensions=768 --metric=cosine
 npm run db:init:local                 # apply migrations locally
 ```
 
@@ -109,6 +122,45 @@ Open the app and pick a sample, or paste your own log. Run the same sample twice
 | `flaky-test.txt` | `FLAKY_TEST`: a `Thread.sleep(50)` race, and `failOnPassedAfterRetry` fails the build |
 | `gradle-oom-killed.txt` | `OUT_OF_MEMORY`: `-Xmx6g` and 8 workers on a 7 GB runner end in a kernel OOM kill (exit 137) |
 
+## GitHub App
+
+1. Deploy BuildDoctor, then [create a GitHub App](https://github.com/settings/apps/new). Keep it private: anyone who can install it spends your model quota.
+2. Set the webhook URL to `https://<your-worker>/api/github/webhook` and choose a webhook secret.
+3. Grant repository permissions **Actions: read** and **Pull requests: write**, and subscribe to **Workflow run**.
+4. Generate a private key, then store the three values:
+
+   ```bash
+   npx wrangler secret put GITHUB_APP_ID
+   npx wrangler secret put GITHUB_WEBHOOK_SECRET
+   npx wrangler secret put GITHUB_PRIVATE_KEY < your-app.private-key.pem
+   ```
+
+5. Install the App on a repository.
+
+When a workflow run fails or times out, BuildDoctor reads up to 3 failed jobs and keeps one comment per PR up to date. PRs from forks are triaged but not commented on, because GitHub doesn't link them in the webhook.
+
+## Evals
+
+```bash
+export CLOUDFLARE_ACCOUNT_ID=…
+export CLOUDFLARE_API_TOKEN=…          # needs Workers AI access
+npm run eval
+```
+
+The harness runs each case in `eval/cases.jsonl` through the same code the Workflow uses, without memory. It fails below 75% category accuracy or 60% fix relevance (`EVAL_MIN_ACCURACY`, `EVAL_MIN_RELEVANCE`).
+
+"Fix relevance" means one proposed fix names the things a working fix has to touch. It doesn't prove the fix works.
+
+The corpus is a small seed set of 8 cases: the 4 samples and 4 synthetic logs. To grow it with real failures:
+
+```bash
+npm run eval:collect -- owner/repo 20  # needs `gh auth login`
+```
+
+Collected cases are unlabeled and skipped until you set `category` and `fixMentions`. Redaction is best-effort, so read every log before you commit it.
+
+CI runs the eval when prompts or pipeline code change. Add `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as repository secrets.
+
 ## API
 
 `:id` is a client-generated session ID of 8 to 64 letters, digits or hyphens.
@@ -119,13 +171,14 @@ Open the app and pick a sample, or paste your own log. Run the same sample twice
 | `GET` | `/api/session/:id/history` | Restore the conversation |
 | `DELETE` | `/api/session/:id/reset` | Clear session memory |
 | `GET` | `/api/samples` | List the sample logs |
-| `GET` | `/api/failures` | List recently learned failures |
+| `GET` | `/api/failures` | List recently learned failures from the chat UI |
+| `POST` | `/api/github/webhook` | Signed GitHub `workflow_run` events |
 
 ## Development
 
 ```bash
 npm run typecheck
-npm test              # fingerprint stability, chunking, log detection
+npm test              # pipeline helpers, recall, webhook, scoring
 ```
 
 ```
@@ -133,7 +186,8 @@ src/          Worker, ChatSession DO, TriageWorkflow, LLM and prompt modules
 public/       Static chat UI
 samples/      Failing-build logs
 migrations/   D1 schema
-test/         Unit tests for pure helpers
+test/         Unit tests
+eval/         Labeled corpus, scorer and collector
 docs/         Architecture diagram and implementation plan
 scripts/      Demo GIF generator
 ```
@@ -142,19 +196,19 @@ scripts/      Demo GIF generator
 
 - Progress streaming polls D1 every 600 ms. It's simple, but not push-based.
 - Fix quality depends on the model. The critic cuts down generic answers but doesn't eliminate them.
-- There's no eval harness yet.
-- Categories and log heuristics were tuned on four samples, not a real corpus.
+- The eval corpus is far too small to trust the score. It needs 100+ labeled real failures.
+- The semantic similarity cutoff (0.82) is a starting guess, and new vectors take a few seconds to become searchable.
+- Categories and log heuristics were tuned on a handful of logs, not a real corpus.
 
 ## Roadmap
 
-1. **Eval harness.** 100+ labeled real CI failures, scored for category accuracy and "did the fix work" on every prompt change.
-2. **GitHub App.** On `workflow_run.failed`, fetch the job logs, triage them and comment on the PR.
-3. **Semantic recall.** Use Vectorize and Workers AI embeddings to match similar failures, not just identical fingerprints.
-4. **Build-system parsers.** Read Bazel's Build Event Protocol and Gradle build scans as structured input. More accurate, far fewer tokens.
-5. **Push-based streaming.** Replace D1 polling with WebSockets, and add human approval before any auto-fix.
-6. **Auto-fix PRs.** For low-risk fixes (version pins, JVM args, retries), open a PR and record whether CI passed.
-7. **Flaky-test analytics.** Track per-test failure rates, label or quarantine flakes, and chart trends.
-8. **Voice triage.** Use Cloudflare Realtime so an on-call engineer can talk through a failure hands-free.
+1. **Bigger corpus.** 100+ labeled real CI failures.
+2. **Fix outcomes.** Record whether a suggested fix turned CI green, and rank past fixes by it.
+3. **Build-system parsers.** Read Bazel's Build Event Protocol and Gradle build scans as structured input. More accurate, far fewer tokens.
+4. **Push-based streaming.** Replace D1 polling with WebSockets, and add human approval before any auto-fix.
+5. **Auto-fix PRs.** For low-risk fixes (version pins, JVM args, retries), open a PR and record whether CI passed.
+6. **Flaky-test analytics.** Track per-test failure rates, label or quarantine flakes, and chart trends.
+7. **Voice triage.** Use Cloudflare Realtime so an on-call engineer can talk through a failure hands-free.
 
 ## Contributing
 
@@ -166,9 +220,11 @@ Issues and pull requests are welcome.
 
 ## Security and privacy
 
-BuildDoctor is a demo and has **no authentication**.
+BuildDoctor is a demo. The chat UI and API have **no authentication**; only the GitHub webhook is verified.
 
-- Root causes and fix titles are stored in a shared table that anyone can read at `/api/failures`.
+- Failures from the chat UI are shared: anyone can read their root causes and fix titles at `/api/failures`.
+- GitHub App failures are scoped to their repository and never appear there or in another repository.
+- Failed job logs are sent to Workers AI. Comments are built from those logs, so mentions, links and HTML are neutralized.
 - Don't paste logs with secrets, tokens or internal names into a public deployment.
 - Add access control before using it with real CI data.
 

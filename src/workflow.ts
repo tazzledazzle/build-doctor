@@ -1,16 +1,10 @@
 import { WorkflowEntrypoint, WorkflowStep, WorkflowEvent, type WorkflowStepConfig } from "cloudflare:workers";
 import { chunkLog, selectChunks } from "./chunk";
+import { COMMENT_MARKER, renderComment } from "./comment";
 import { fingerprint } from "./fingerprint";
-import { llmJson, llmText } from "./llm";
-import {
-  CLASSIFY_SCHEMA,
-  CLASSIFY_SYSTEM,
-  CRITIC_SCHEMA,
-  CRITIC_SYSTEM,
-  FIX_SCHEMA,
-  FIX_SYSTEM,
-  SUMMARIZE_SYSTEM,
-} from "./prompts";
+import { fetchFailedLogs, installationToken, upsertPrComment } from "./github";
+import { classify, critiqueFixes, proposeFixes, summarizeChunk } from "./pipeline";
+import { recallSimilar, rememberSignature } from "./recall";
 import type { Classification, Env, Fix, SelfCheck, SimilarFailure, TriageParams, TriageResult } from "./types";
 
 const MAX_LOG_CHARS = 400_000; // hard cap so a giant log cannot blow up the pipeline
@@ -48,8 +42,8 @@ export class TriageWorkflow extends WorkflowEntrypoint<Env, TriageParams> {
   }
 
   async run(event: WorkflowEvent<TriageParams>, step: WorkflowStep): Promise<TriageResult> {
-    const { runId, sessionId, repo } = event.payload;
-    const log = event.payload.log.slice(0, MAX_LOG_CHARS);
+    const { runId, sessionId, repo, github } = event.payload;
+    const scope = event.payload.scope ?? "public";
 
     await this.env.DB.prepare("INSERT OR REPLACE INTO runs (run_id, session_id, status) VALUES (?, ?, 'running')")
       .bind(runId, sessionId)
@@ -80,6 +74,15 @@ export class TriageWorkflow extends WorkflowEntrypoint<Env, TriageParams> {
     try {
       let totalTokens = 0;
 
+      // 0. Webhook runs arrive without a log: download the failed jobs' output
+      const log = github
+        ? await timed<string>("fetch-logs", LLM_STEP, async () => {
+            const token = await installationToken(this.env, github.installationId);
+            const { log, jobs } = await fetchFailedLogs(token, github);
+            return { value: log, detail: `${jobs.length} failed job(s), ${log.length} chars` };
+          })
+        : event.payload.log.slice(0, MAX_LOG_CHARS);
+
       // 1. Normalize + fingerprint + chunk (pure compute, cheap, but durable so later steps never recompute)
       const prep = await timed("normalize", DB_STEP, async () => {
         const { fingerprint: fp, signature } = await fingerprint(log);
@@ -94,7 +97,7 @@ export class TriageWorkflow extends WorkflowEntrypoint<Env, TriageParams> {
       const summaries = await Promise.all(
         prep.chunks.map((chunk, i) =>
           timed(`summarize-chunk-${i + 1}`, LLM_STEP, async () => {
-            const r = await llmText(this.env, SUMMARIZE_SYSTEM, chunk);
+            const r = await summarizeChunk(this.env, chunk);
             return { value: r.data, tokens: r.tokens, detail: `${chunk.length} chars` };
           }),
         ),
@@ -102,63 +105,35 @@ export class TriageWorkflow extends WorkflowEntrypoint<Env, TriageParams> {
 
       // 3. Classify with structured output
       const classification = await timed<Classification>("classify", LLM_STEP, async () => {
-        const user = `Chunk summaries:\n${summaries.map((s, i) => `--- chunk ${i + 1} ---\n${s}`).join("\n")}\n\nNormalized error signature:\n${prep.signature.join("\n")}`;
-        const r = await llmJson<Classification>(this.env, CLASSIFY_SYSTEM, user, CLASSIFY_SCHEMA);
+        const r = await classify(this.env, summaries, prep.signature);
         return { value: r.data, tokens: r.tokens, detail: `${r.data.category} @ ${Math.round(r.data.confidence * 100)}%` };
       });
 
-      // 4. Memory lookup: exact fingerprint hits first, then recent failures in the same category
+      // 4. Memory lookup within this scope: exact fingerprint, semantic neighbours, then category
       const similar = await timed<SimilarFailure[]>("recall-similar", DB_STEP, async () => {
-        const exact = await this.env.DB.prepare(
-          "SELECT fingerprint, category, root_cause AS rootCause, fix_summary AS fixSummary, seen_count AS seenCount FROM failures WHERE fingerprint = ?",
-        )
-          .bind(prep.fp)
-          .all<Omit<SimilarFailure, "match">>();
-        const sameCategory = await this.env.DB.prepare(
-          "SELECT fingerprint, category, root_cause AS rootCause, fix_summary AS fixSummary, seen_count AS seenCount FROM failures WHERE category = ? AND fingerprint != ? ORDER BY last_seen DESC LIMIT 3",
-        )
-          .bind(classification.category, prep.fp)
-          .all<Omit<SimilarFailure, "match">>();
-        const value: SimilarFailure[] = [
-          ...exact.results.map((r) => ({ ...r, match: "exact" as const })),
-          ...sameCategory.results.map((r) => ({ ...r, match: "category" as const })),
-        ];
-        return { value, detail: `${exact.results.length} exact, ${sameCategory.results.length} same-category` };
+        const found = await recallSimilar(this.env, scope, prep.fp, prep.signature, classification.category);
+        return { value: found.similar, detail: found.note };
       });
 
       // 5. Propose fixes (uses memory as extra context)
-      const proposeFixes = async (criticNotes?: string): Promise<StepOut<Fix[]>> => {
-        const past = similar.length
-          ? `\n\nSimilar past failures:\n${similar.map((s) => `- [${s.match}, seen ${s.seenCount}x] ${s.rootCause} → fix: ${s.fixSummary}`).join("\n")}`
-          : "";
-        const critique = criticNotes ? `\n\nA reviewer rejected the previous draft: ${criticNotes}\nAddress that.` : "";
-        const user = `Category: ${classification.category}\nRoot cause: ${classification.rootCause}\nEvidence:\n${classification.evidence.join("\n")}${past}${critique}`;
-        const r = await llmJson<{ fixes: Fix[] }>(this.env, FIX_SYSTEM, user, FIX_SCHEMA, 900);
+      const draftFixes = async (criticNotes?: string): Promise<StepOut<Fix[]>> => {
+        const r = await proposeFixes(this.env, classification, similar, criticNotes);
         return { value: r.data.fixes, tokens: r.tokens, detail: `${r.data.fixes.length} fix(es)` };
       };
-      let fixes = await timed<Fix[]>("propose-fix", LLM_STEP, () => proposeFixes());
+      let fixes = await timed<Fix[]>("propose-fix", LLM_STEP, () => draftFixes());
 
       // 6. Self-check (LLM critic). On rejection, branch: redo the fix once with the critic's notes.
-      const critique = (candidate: Fix[]) =>
-        llmJson<{ passed: boolean; notes: string }>(
-          this.env,
-          CRITIC_SYSTEM,
-          `Root cause: ${classification.rootCause}\nEvidence:\n${classification.evidence.join("\n")}\n\nProposed fixes:\n${JSON.stringify(candidate, null, 2)}`,
-          CRITIC_SCHEMA,
-          300,
-        );
-
       let selfCheck: SelfCheck = { passed: true, notes: "", revised: false };
       const firstCheck = await timed("self-check", LLM_STEP, async () => {
-        const r = await critique(fixes);
+        const r = await critiqueFixes(this.env, classification, fixes);
         return { value: r.data, tokens: r.tokens, detail: r.data.passed ? "passed" : "rejected" };
       });
       selfCheck = { ...firstCheck, revised: false };
 
       if (!firstCheck.passed) {
-        fixes = await timed<Fix[]>("propose-fix-revision", LLM_STEP, () => proposeFixes(firstCheck.notes));
+        fixes = await timed<Fix[]>("propose-fix-revision", LLM_STEP, () => draftFixes(firstCheck.notes));
         const second = await timed("self-check-2", LLM_STEP, async () => {
-          const r = await critique(fixes);
+          const r = await critiqueFixes(this.env, classification, fixes);
           return { value: r.data, tokens: r.tokens, detail: r.data.passed ? "passed" : "still flagged" };
         });
         selfCheck = { ...second, revised: true };
@@ -176,11 +151,11 @@ export class TriageWorkflow extends WorkflowEntrypoint<Env, TriageParams> {
 
         const fixSummary = fixes[0]?.title ?? "no fix proposed";
         await this.env.DB.prepare(
-          `INSERT INTO failures (fingerprint, category, root_cause, fix_summary)
-           VALUES (?, ?, ?, ?)
-           ON CONFLICT(fingerprint) DO UPDATE SET seen_count = seen_count + 1, last_seen = datetime('now')`,
+          `INSERT INTO failures (scope, fingerprint, category, root_cause, fix_summary)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(scope, fingerprint) DO UPDATE SET seen_count = seen_count + 1, last_seen = datetime('now')`,
         )
-          .bind(prep.fp, classification.category, classification.rootCause, fixSummary)
+          .bind(scope, prep.fp, classification.category, classification.rootCause, fixSummary)
           .run();
 
         const final: TriageResult = {
@@ -197,6 +172,31 @@ export class TriageWorkflow extends WorkflowEntrypoint<Env, TriageParams> {
           .run();
         return { value: final, detail: repo ? `saved for ${repo}` : "saved" };
       });
+
+      // 8. Index the signature for semantic recall. Separate step: a retry must not re-count the failure.
+      try {
+        await timed("index-memory", DB_STEP, async () => {
+          await rememberSignature(this.env, scope, prep.fp, prep.signature);
+          return { value: true, detail: this.env.VECTORIZE ? "indexed" : "no vector index" };
+        });
+      } catch (err) {
+        console.warn("indexing failed", err); // the triage itself succeeded
+      }
+
+      // 9. Webhook runs report back on the pull request
+      if (github?.prNumber) {
+        const prNumber = github.prNumber;
+        try {
+          await timed("report-pr", LLM_STEP, async () => {
+            const token = await installationToken(this.env, github.installationId);
+            const body = renderComment(result, github.runUrl);
+            const action = await upsertPrComment(this.env, token, github, prNumber, COMMENT_MARKER, body);
+            return { value: action, detail: `${action} comment on #${prNumber}` };
+          });
+        } catch (err) {
+          console.error("PR comment failed", err); // recorded in run_events by timed()
+        }
+      }
 
       return result;
     } catch (err) {

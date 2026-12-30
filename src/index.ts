@@ -1,4 +1,5 @@
 import { SAMPLES } from "./samples";
+import { handleGithubWebhook } from "./webhook";
 import type { Env } from "./types";
 
 export { ChatSession } from "./session";
@@ -16,10 +17,14 @@ export default {
       return Response.json(Object.values(SAMPLES).map(({ id, title, hint }) => ({ id, title, hint })));
     }
 
+    if (url.pathname === "/api/github/webhook" && request.method === "POST") {
+      return handleGithubWebhook(request, env);
+    }
+
     // GET /api/failures: what the agent has learned so far (cross-session memory)
     if (url.pathname === "/api/failures") {
       const rows = await env.DB.prepare(
-        "SELECT fingerprint, category, root_cause AS rootCause, fix_summary AS fixSummary, seen_count AS seenCount, last_seen AS lastSeen FROM failures ORDER BY last_seen DESC LIMIT 25",
+        "SELECT fingerprint, category, root_cause AS rootCause, fix_summary AS fixSummary, seen_count AS seenCount, last_seen AS lastSeen FROM failures WHERE scope = 'public' ORDER BY last_seen DESC LIMIT 25",
       ).all();
       return Response.json(rows.results);
     }

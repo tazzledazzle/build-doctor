@@ -19,12 +19,14 @@ const addMsg = (cls, html) => {
 function renderResult(r) {
   const c = r.classification;
   const similar = r.similar.filter((s) => s.match === "exact");
+  const related = r.similar.filter((s) => s.match === "semantic");
   return `<div class="card">
     <h3><span class="badge">${esc(c.category)}</span> &nbsp;${Math.round(c.confidence * 100)}% confidence</h3>
     <p>${esc(c.rootCause)}</p>
     <div class="muted">Evidence</div><ul>${c.evidence.map((e) => `<li><code>${esc(e)}</code></li>`).join("")}</ul>
     ${r.fixes.map((f, i) => `<div><strong>${i + 1}. ${esc(f.title)}</strong> <span class="muted">(risk: ${f.risk})</span>
       <ol>${f.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol></div>`).join("")}
+    ${related.length ? `<div class="muted">Related past failures</div><ul>${related.map((s) => `<li>${esc(s.rootCause)}</li>`).join("")}</ul>` : ""}
     <p class="muted">${similar.length ? `🧠 Seen before ${similar[0].seenCount}× (fingerprint ${esc(r.fingerprint)}). ` : `New failure signature ${esc(r.fingerprint)}. `}
     Self-check: ${r.selfCheck.passed ? "passed" : "flagged"}${r.selfCheck.revised ? " after revision" : ""} · ${r.totalTokens} tokens</p>
   </div>`;

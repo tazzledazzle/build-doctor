@@ -26,6 +26,10 @@
     { "name": "builddoctor-triage", "binding": "TRIAGE_WORKFLOW", "class_name": "TriageWorkflow" }
   ],
 
+  // Semantic recall over failure signatures. Create once:
+  //   npx wrangler vectorize create builddoctor-failures --dimensions=768 --metric=cosine
+  "vectorize": [{ "binding": "VECTORIZE", "index_name": "builddoctor-failures", "remote": true }],
+
   // Cross-session memory: past failure signatures + step traces
   "d1_databases": [
     {

@@ -19,6 +19,10 @@ export interface Env {
   TRIAGE_WORKFLOW: Workflow<TriageParams>;
   ASSETS: Fetcher; // static UI
   MODEL?: string; // optional override of the default Llama model
+  VECTORIZE?: Vectorize; // semantic recall; without it, recall uses fingerprints and categories
+  GITHUB_APP_ID?: string;
+  GITHUB_PRIVATE_KEY?: string; // secret
+  GITHUB_WEBHOOK_SECRET?: string; // secret; the webhook route is disabled without it
 }
 
 export interface TriageParams {
@@ -26,6 +30,18 @@ export interface TriageParams {
   sessionId: string;
   log: string;
   repo?: string;
+  scope?: string; // memory partition, set server-side only; defaults to "public"
+  github?: GithubTarget; // present for webhook-triggered runs
+}
+
+export interface GithubTarget {
+  installationId: number;
+  owner: string;
+  repo: string;
+  runId: number;
+  attempt: number;
+  runUrl: string;
+  prNumber?: number;
 }
 
 export interface Classification {
@@ -47,7 +63,8 @@ export interface SimilarFailure {
   rootCause: string;
   fixSummary: string;
   seenCount: number;
-  match: "exact" | "category";
+  match: "exact" | "semantic" | "category";
+  score?: number; // cosine similarity, semantic matches only
 }
 
 export interface SelfCheck {

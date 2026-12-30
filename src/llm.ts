@@ -1,5 +1,8 @@
 import type { Env } from "./types";
 
+/** All an LLM call needs, so the eval harness can supply a REST-backed AI outside the Workers runtime. */
+export type LlmEnv = Pick<Env, "AI" | "MODEL">;
+
 export const DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 export interface LlmResult<T> {
@@ -20,7 +23,7 @@ function extractJson(text: string): unknown {
  * response_format = json_schema constrains decoding; extractJson is the safety net.
  */
 export async function llmJson<T>(
-  env: Env,
+  env: LlmEnv,
   system: string,
   user: string,
   schema: Record<string, unknown>,
@@ -44,7 +47,7 @@ export async function llmJson<T>(
 }
 
 /** Plain-text completion used for chunk summaries. */
-export async function llmText(env: Env, system: string, user: string, maxTokens = 350): Promise<LlmResult<string>> {
+export async function llmText(env: LlmEnv, system: string, user: string, maxTokens = 350): Promise<LlmResult<string>> {
   const out = (await env.AI.run((env.MODEL ?? DEFAULT_MODEL) as any, {
     messages: [
       { role: "system", content: system },

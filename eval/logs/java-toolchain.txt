@@ -1,0 +1,13 @@
+> Task :app:compileJava FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileJava'.
+> Could not resolve all dependencies for configuration ':app:compileClasspath'.
+   > Failed to calculate the value of task ':app:compileJava' property 'javaCompiler'.
+      > No matching toolchains found for requested specification: {languageVersion=21, vendor=any, implementation=vendor-specific} for LINUX on x86_64.
+         > No locally installed toolchains match and toolchain download repositories have not been configured.
+
+BUILD FAILED in 14s
+##[error]Process completed with exit code 1.

@@ -10,13 +10,17 @@
     "deploy": "wrangler deploy",
     "db:init": "wrangler d1 migrations apply builddoctor --remote",
     "db:init:local": "wrangler d1 migrations apply builddoctor --local",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.eval.json",
     "test": "vitest run",
-    "demo:gif": "python3 scripts/make_demo_gif.py"
+    "demo:gif": "python3 scripts/make_demo_gif.py",
+    "eval": "vite-node eval/run.ts",
+    "eval:collect": "vite-node eval/collect.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250910.0",
+    "@types/node": "^22.0.0",
     "typescript": "^5.6.0",
+    "vite-node": "^2.1.0",
     "vitest": "^2.1.0",
     "wrangler": "^4.0.0"
   }

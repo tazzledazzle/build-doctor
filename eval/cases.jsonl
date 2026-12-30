@@ -1,0 +1,8 @@
+{"id": "gradle-dependency-conflict", "source": "sample", "log": "samples/gradle-dependency-conflict.txt", "expected": {"category": "DEPENDENCY_RESOLUTION", "fixMentions": [["jackson"], ["2.18", "bom"]]}}
+{"id": "bazel-cache-miss", "source": "sample", "log": "samples/bazel-cache-miss.txt", "expected": {"category": "CACHE_MISS", "fixMentions": [["stamp", "BUILD_TIMESTAMP", "genrule"]]}}
+{"id": "flaky-test", "source": "sample", "log": "samples/flaky-test.txt", "expected": {"category": "FLAKY_TEST", "fixMentions": [["Thread.sleep", "await", "latch", "synchroni"]]}}
+{"id": "gradle-oom-killed", "source": "sample", "log": "samples/gradle-oom-killed.txt", "expected": {"category": "OUT_OF_MEMORY", "fixMentions": [["Xmx", "heap", "workers"]]}}
+{"id": "java-toolchain", "source": "synthetic", "log": "eval/logs/java-toolchain.txt", "expected": {"category": "TOOLCHAIN_MISMATCH", "fixMentions": [["21"], ["setup-java", "foojay", "toolchain", "JDK"]]}}
+{"id": "node-engine", "source": "synthetic", "log": "eval/logs/node-engine.txt", "expected": {"category": "TOOLCHAIN_MISMATCH", "fixMentions": [["node"], ["20", "22"]]}}
+{"id": "kotlin-compile", "source": "synthetic", "log": "eval/logs/kotlin-compile.txt", "expected": {"category": "COMPILATION_ERROR", "fixMentions": [["totalCents", "InvoiceService"]]}}
+{"id": "runner-lost", "source": "synthetic", "log": "eval/logs/runner-lost.txt", "expected": {"category": "UNKNOWN", "fixMentions": []}}
