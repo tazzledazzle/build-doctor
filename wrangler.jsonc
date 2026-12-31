@@ -1,44 +1,67 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "builddoctor",
-  "main": "src/index.ts",
-  "compatibility_date": "2025-09-01",
-  "compatibility_flags": ["nodejs_compat"],
-
-  // Workers AI binding: Llama 3.3 runs here, no API keys needed
-  "ai": { "binding": "AI" },
-
-  // Static chat UI served from ./public. Only /api/* hits the Worker first.
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
-  },
-
-  // One SQLite-backed Durable Object per chat session = conversation memory
-  "durable_objects": {
-    "bindings": [{ "name": "CHAT_SESSION", "class_name": "ChatSession" }]
-  },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatSession"] }],
-
-  // Durable multi-step triage pipeline
-  "workflows": [
-    { "name": "builddoctor-triage", "binding": "TRIAGE_WORKFLOW", "class_name": "TriageWorkflow" }
-  ],
-
-  // Semantic recall over failure signatures. Create once:
-  //   npx wrangler vectorize create builddoctor-failures --dimensions=768 --metric=cosine
-  "vectorize": [{ "binding": "VECTORIZE", "index_name": "builddoctor-failures", "remote": true }],
-
-  // Cross-session memory: past failure signatures + step traces
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "builddoctor",
-      "database_id": "REPLACE_WITH_YOUR_D1_ID", // run: npx wrangler d1 create builddoctor
-      "migrations_dir": "migrations"
-    }
-  ],
-
-  "observability": { "enabled": true }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "builddoctor",
+	"main": "src/index.ts",
+	"compatibility_date": "2025-09-01",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	// Workers AI binding: Llama 3.3 runs here, no API keys needed
+	"ai": {
+		"binding": "AI"
+	},
+	// Static chat UI served from ./public. Only /api/* hits the Worker first.
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"run_worker_first": [
+			"/api/*"
+		]
+	},
+	// One SQLite-backed Durable Object per chat session = conversation memory
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "CHAT_SESSION",
+				"class_name": "ChatSession"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"ChatSession"
+			]
+		}
+	],
+	// Durable multi-step triage pipeline
+	"workflows": [
+		{
+			"name": "builddoctor-triage",
+			"binding": "TRIAGE_WORKFLOW",
+			"class_name": "TriageWorkflow"
+		}
+	],
+	// Semantic recall over failure signatures. Create once:
+	//   npx wrangler vectorize create builddoctor-failures --dimensions=768 --metric=cosine
+	"vectorize": [
+		{
+			"binding": "VECTORIZE",
+			"index_name": "builddoctor-failures",
+			"remote": true
+		}
+	],
+	// Cross-session memory: past failure signatures + step traces
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "builddoctor",
+			"database_id": "ce89d039-5137-4966-91a0-461cb8d5b696",
+			"migrations_dir": "migrations"
+		}
+	],
+	"observability": {
+		"enabled": true
+	}
 }

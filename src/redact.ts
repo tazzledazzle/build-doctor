@@ -1,4 +1,4 @@
-// Best-effort scrub for collected logs. It does not replace reading a log before committing it.
+// Best-effort secret scrub for collected logs and build reports. It does not replace reading a log.
 export function redact(log: string): string {
   return log
     .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, "<private-key>")

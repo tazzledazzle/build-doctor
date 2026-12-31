@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { CHAT_SYSTEM } from "./prompts";
 import { llmStream, readTokenStream } from "./llm";
+import { parseBuildReport, renderDigest } from "./parsers";
 import { SAMPLES } from "./samples";
 import { looksLikeLog } from "./session-heuristics";
 import type { Env, StreamEvent, TriageParams, TriageResult } from "./types";
@@ -73,8 +74,10 @@ export class ChatSession extends DurableObject<Env> {
       (async () => {
         try {
           await send({ type: "session", sessionId: body.sessionId });
-          if (sample || looksLikeLog(text)) {
-            await this.runTriage(text, body, send, sample?.title);
+          // Build event files are reduced to a redacted digest before anything is stored or sent on
+          const report = parseBuildReport(text);
+          if (sample || report || looksLikeLog(text)) {
+            await this.runTriage(report ? renderDigest(report) : text, body, send, sample?.title);
           } else {
             await this.answer(text, send);
           }

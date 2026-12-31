@@ -15,6 +15,7 @@ Paste a Gradle, Bazel or GitHub Actions log, or let the GitHub App pick up a fai
 - [Architecture](#architecture)
 - [Getting started](#getting-started)
 - [Usage](#usage)
+- [Structured input](#structured-input)
 - [GitHub App](#github-app)
 - [Evals](#evals)
 - [API](#api)
@@ -34,6 +35,7 @@ CI logs are huge and noisy, failures repeat, and the right fix often depends on 
 
 - **Durable triage pipeline.** Each step retries on its own, and completed steps never re-run.
 - **Failure memory.** Error lines are normalized and hashed, so the same failure matches across runs.
+- **Build-system parsers.** Bazel build event files and Gradle Build Scan data are read as structured input.
 - **Semantic recall.** Vectorize finds past failures that are similar, not just identical.
 - **GitHub App.** Failed workflow runs are triaged automatically and reported on the PR.
 - **Eval harness.** A labeled corpus scores the pipeline, and CI fails if quality drops.
@@ -122,6 +124,38 @@ Open the app and pick a sample, or paste your own log. Run the same sample twice
 | `flaky-test.txt` | `FLAKY_TEST`: a `Thread.sleep(50)` race, and `failOnPassedAfterRetry` fails the build |
 | `gradle-oom-killed.txt` | `OUT_OF_MEMORY`: `-Xmx6g` and 8 workers on a 7 GB runner end in a kernel OOM kill (exit 137) |
 
+## Structured input
+
+Paste either of these into the chat instead of a log. BuildDoctor reduces it to failures, cache facts and variables, with secrets removed, before anything is stored or sent to the model.
+
+**Bazel** (Build Event Protocol, JSON form):
+
+```bash
+bazel test //... --test_output=errors --build_event_json_file=bep.ndjson
+```
+
+Without `--test_output=errors`, the file only points to test logs on the build machine, so assertion messages are lost. The binary and text formats aren't supported.
+
+**Gradle** (Build Scan data from the [Develocity API](https://docs.develocity.ai/2026.4/reference/develocity-api/)). This needs a Develocity server: scans published to `scans.gradle.com` can't be exported.
+
+```bash
+auth="Authorization: Bearer $DEVELOCITY_ACCESS_KEY"
+curl -H "$auth" "$SERVER/api/builds/$ID?models=gradle-attributes&models=gradle-build-cache-performance" > build.json
+curl -H "$auth" "$SERVER/api/failures/builds/$ID" > failures.json
+jq -c . build.json failures.json > scan.ndjson    # paste this
+```
+
+**Variables.** Built-in and user-defined settings are kept under a namespace, so equal names never collide: `define:env` and `value:env` are different variables. Repeated values are all kept.
+
+| Source | Namespaces |
+|---|---|
+| Bazel | `define`, `build_flag` (Starlark flags), `build_metadata`, `workspace_status`, `action_env`, `test_env`, `exec_property`, `make_variable[…]`, `option` |
+| Gradle | `value`, `tag`, `link`, `build_option`, `environment`, `develocity_setting` |
+
+Bazel's event stream records only options that differ from their defaults. Develocity reports Gradle's build options with defaults included.
+
+Secret redaction matches names and common token shapes. It's best-effort, so don't rely on it for a public deployment.
+
 ## GitHub App
 
 1. Deploy BuildDoctor, then [create a GitHub App](https://github.com/settings/apps/new). Keep it private: anyone who can install it spends your model quota.
@@ -204,11 +238,10 @@ scripts/      Demo GIF generator
 
 1. **Bigger corpus.** 100+ labeled real CI failures.
 2. **Fix outcomes.** Record whether a suggested fix turned CI green, and rank past fixes by it.
-3. **Build-system parsers.** Read Bazel's Build Event Protocol and Gradle build scans as structured input. More accurate, far fewer tokens.
-4. **Push-based streaming.** Replace D1 polling with WebSockets, and add human approval before any auto-fix.
-5. **Auto-fix PRs.** For low-risk fixes (version pins, JVM args, retries), open a PR and record whether CI passed.
-6. **Flaky-test analytics.** Track per-test failure rates, label or quarantine flakes, and chart trends.
-7. **Voice triage.** Use Cloudflare Realtime so an on-call engineer can talk through a failure hands-free.
+3. **Push-based streaming.** Replace D1 polling with WebSockets, and add human approval before any auto-fix.
+4. **Auto-fix PRs.** For low-risk fixes (version pins, JVM args, retries), open a PR and record whether CI passed.
+5. **Flaky-test analytics.** Track per-test failure rates, label or quarantine flakes, and chart trends.
+6. **Voice triage.** Use Cloudflare Realtime so an on-call engineer can talk through a failure hands-free.
 
 ## Contributing
 

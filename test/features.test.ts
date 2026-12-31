@@ -1,6 +1,6 @@
 import { createHmac, generateKeyPairSync, createVerify } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { redact } from "../eval/redact";
+import { redact } from "../src/redact";
 import { fixIsRelevant, summarize } from "../eval/score";
 import { inert, renderComment } from "../src/comment";
 import { appJwt, verifySignature } from "../src/github";

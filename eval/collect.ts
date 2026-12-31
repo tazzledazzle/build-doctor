@@ -2,7 +2,7 @@
 // Usage: npm run eval:collect -- owner/repo [limit]
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
-import { redact } from "./redact";
+import { redact } from "../src/redact";
 
 const [repo, limit = "20"] = process.argv.slice(2).filter((a) => a !== "--");
 if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) {

@@ -1,0 +1,17 @@
+{
+  "buildToolType": "gradle",
+  "gradle": {
+    "buildFailures": [
+      {
+        "header": "Task :app:test failed",
+        "message": "There were failing tests",
+        "taskPath": ":app:test",
+        "stacktrace": "at x\nCaused by: java.lang.OutOfMemoryError: Java heap space"
+      }
+    ],
+    "testFailures": [
+      { "id": { "workUnitName": ":app:test", "suiteName": "shop.PayTest", "testName": "charges" }, "message": "expected:<1> but was:<2>" }
+    ]
+  },
+  "maven": null
+}

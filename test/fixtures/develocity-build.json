@@ -1,0 +1,44 @@
+{
+  "id": "7asfp6iy3d5ey",
+  "availableAt": 1645452789334,
+  "buildToolType": "gradle",
+  "buildToolVersion": "9.2.0",
+  "buildAgentVersion": "4.2.0",
+  "models": {
+    "gradleAttributes": {
+      "model": {
+        "id": "7asfp6iy3d5ey",
+        "buildStartTime": 1645452700000,
+        "buildDuration": 84000,
+        "gradleVersion": "9.2.0",
+        "pluginVersion": "4.2.0",
+        "rootProjectName": "shop",
+        "requestedTasks": ["clean", "check"],
+        "hasFailed": true,
+        "tags": ["CI", "nightly"],
+        "values": [
+          { "name": "Git branch", "value": "feature/pay" },
+          { "name": "shard", "value": "1" },
+          { "name": "shard", "value": "2" },
+          { "name": "deployToken", "value": "abc123" },
+          { "name": "__proto__", "value": "odd but legal" }
+        ],
+        "links": [{ "label": "CI run", "url": "https://ci.example.com/42" }],
+        "buildOptions": { "buildCacheEnabled": false, "maxNumberOfGradleWorkers": 8, "excludedTasks": [], "aFutureOption": "on" },
+        "environment": { "operatingSystem": "Linux", "numberOfCpuCores": 2, "jvmMaxMemoryHeapSize": 6442450944 }
+      }
+    },
+    "gradleBuildCachePerformance": {
+      "model": {
+        "id": "7asfp6iy3d5ey",
+        "taskExecution": [
+          { "taskPath": ":app:compileJava", "taskType": "JavaCompile", "avoidanceOutcome": "executed_cacheable", "duration": 5, "hasFailed": false },
+          { "taskPath": ":app:test", "taskType": "Test", "avoidanceOutcome": "executed_cacheable", "duration": 9, "hasFailed": true }
+        ],
+        "avoidanceSavingsSummary": { "total": 0, "ratio": 0, "upToDate": 0, "localBuildCache": 0, "remoteBuildCache": 0 },
+        "buildCaches": { "local": { "isEnabled": true }, "remote": { "isEnabled": true, "isDisabledDueToError": true }, "overhead": {} }
+      }
+    },
+    "gradleDeprecations": { "problem": { "title": "Not found", "detail": "model not captured" } }
+  }
+}

@@ -3,6 +3,7 @@
 import { chunkLog, selectChunks } from "./chunk";
 import { fingerprint } from "./fingerprint";
 import { llmJson, llmText, type LlmEnv } from "./llm";
+import { prepareLog } from "./parsers";
 import {
   CLASSIFY_SCHEMA,
   CLASSIFY_SYSTEM,
@@ -36,7 +37,8 @@ export function critiqueFixes(env: LlmEnv, c: Classification, fixes: Fix[]) {
 }
 
 /** The whole pipeline without durability or memory, so eval results don't depend on case order. */
-export async function triageOnce(env: LlmEnv, log: string) {
+export async function triageOnce(env: LlmEnv, input: string) {
+  const log = prepareLog(input);
   const { signature } = await fingerprint(log);
   const chunks = selectChunks(chunkLog(log));
   const summaries = await Promise.all(chunks.map(async (c) => (await summarizeChunk(env, c)).data));
